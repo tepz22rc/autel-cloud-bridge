@@ -1,0 +1,21 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.analysis.extraPaths": ["${workspaceFolder}/autel-bridge/app"],
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["tests"],
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true
+  },
+  "search.exclude": {
+    "**/vendor/**": true,
+    "**/data/**": true
+  },
+  "files.associations": {
+    "*.env.example": "properties",
+    ".env": "properties"
+  },
+  "[python]": {
+    "editor.tabSize": 4
+  }
+}

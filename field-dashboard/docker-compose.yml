@@ -1,0 +1,8 @@
+services:
+  field-dashboard:
+    build: .
+    restart: unless-stopped
+    environment:
+      - BRIDGE_URL=${BRIDGE_URL}      # alamat default bridge, mis. http://68.183.189.156:8000
+    ports:
+      - "${DASHBOARD_PORT:-8080}:80"

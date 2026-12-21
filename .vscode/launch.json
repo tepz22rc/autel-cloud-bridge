@@ -1,0 +1,73 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Bridge (uvicorn, debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ],
+      "cwd": "${workspaceFolder}/autel-bridge/app",
+      "envFile": "${workspaceFolder}/autel-bridge/.env",
+      "env": {
+        "MQTT_HOST": "localhost",
+        "S3_INTERNAL_ENDPOINT": "localhost:9000",
+        "DATA_DIR": "${workspaceFolder}/autel-bridge/data/dev"
+      },
+      "justMyCode": true,
+      "preLaunchTask": "infra: layanan pendukung"
+    },
+    {
+      "name": "Simulator remote (fake_remote)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/autel-bridge-devkit/fake_remote.py",
+      "args": [
+        "--host",
+        "localhost",
+        "--user",
+        "rc01",
+        "--password",
+        "rcpass123"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Contoh klien Python",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/autel-bridge-devkit/examples/python_client.py",
+      "console": "integratedTerminal",
+      "args": [
+        "--bridge",
+        "http://localhost:8000",
+        "--key",
+        "${input:apiKey}"
+      ]
+    },
+    {
+      "name": "Unit test",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "-q"
+      ],
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "apiKey",
+      "type": "promptString",
+      "description": "API key peran pilot (buat di Field Dashboard → Admin → API key)",
+      "password": true
+    }
+  ]
+}

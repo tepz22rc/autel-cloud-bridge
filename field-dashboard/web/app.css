@@ -1,0 +1,75 @@
+:root { --bg:#0e1014; --panel:#161a21; --line:#262c38; --text:#e7e9ee; --muted:#8a93a5; --ok:#3ecf8e; --bad:#ef5a5a; --warn:#f2b84b; --acc:#5b9cff; }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+a { color:var(--acc); }
+[hidden] { display:none !important; }
+.muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+.small-t { font-size:12px; font-weight:400; text-transform:none; letter-spacing:0; }
+.grow { flex:1; }
+code, kbd { background:#0a0c10; padding:1px 5px; border-radius:4px; font-size:12px; }
+kbd { border:1px solid var(--line); font-size:10px; }
+button, select, input, textarea { font:inherit; color:var(--text); background:#0a0c10; border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+button { cursor:pointer; background:#1e232e; } button:hover:not(:disabled) { border-color:var(--acc); }
+button:disabled { opacity:.4; cursor:not-allowed; }
+button.primary { background:#1d3966; border-color:#2c5597; } button.go { background:#1c4934; border-color:#2d7a55; }
+button.danger { background:#5a1f1f; border-color:#8a2f2f; font-weight:600; } button.big { padding:9px 15px; font-size:15px; }
+button.small { padding:3px 8px; font-size:12px; }
+.w70 { width:70px; } .w110 { width:110px; } .w130 { width:130px; }
+
+.login { min-height:100vh; display:grid; place-items:center; }
+.login .card { width:340px; display:flex; flex-direction:column; gap:10px; }
+.login h1 { font-size:18px; margin:0; }
+
+header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:1000; }
+.brand { font-size:15px; }
+nav { display:flex; gap:4px; flex-wrap:wrap; }
+nav a { padding:5px 10px; border-radius:6px; cursor:pointer; color:var(--muted); text-decoration:none; }
+nav a.on { background:#1d3966; color:var(--text); }
+.badge { background:var(--bad); color:#fff; border-radius:99px; padding:0 6px; font-size:11px; }
+.pill { padding:2px 10px; border-radius:99px; font-size:12px; border:1px solid var(--line); white-space:nowrap; }
+.pill.ok { border-color:#1f4d3a; } .pill.bad { border-color:#5a2525; } .pill.warn { border-color:#5a4a20; }
+
+.view { padding:12px; }
+.ops { display:grid; grid-template-columns: 300px minmax(420px,1fr) 380px; gap:12px; }
+.ops.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1350px) { .ops { grid-template-columns: 1fr 1fr; } .ops .wide { grid-column: 1 / -1; order:-1; } }
+@media (max-width: 800px) { .ops, .ops.two { grid-template-columns: 1fr; } }
+.col { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+.col .card { margin-bottom:0; }
+.card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 10px; font-weight:600; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+.kv { display:grid; grid-template-columns: 110px 1fr; gap:2px 10px; font-variant-numeric: tabular-nums; }
+.kv > div:nth-child(odd) { color:var(--muted); }
+.map { height:460px; border-radius:8px; background:#0a0c10; }
+#mmap { height:380px; }
+.flybar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:8px; background:#10131a; border:1px solid var(--line); border-radius:8px; }
+iframe { width:100%; aspect-ratio:16/9; border:0; background:#000; border-radius:8px; }
+.dev { padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; cursor:pointer; }
+.dev.sel { border-color:var(--acc); background:#132036; }
+.log { max-height:320px; overflow:auto; font:12px/1.4 ui-monospace,Menlo,monospace; }
+.le { border-bottom:1px solid var(--line); padding:3px 2px; cursor:pointer; }
+.le pre { white-space:pre-wrap; word-break:break-all; margin:4px 0; color:#c9d1e0; display:none; }
+.le.open pre { display:block; }
+.in { color:var(--ok); } .out { color:var(--acc); } .sys { color:var(--warn); }
+.pad { display:grid; gap:6px; }
+.pad > div { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center; }
+.pad button { padding:8px 4px; line-height:1.2; }
+.pad button.active { background:#1d3966; border-color:var(--acc); }
+.tablewrap { overflow:auto; max-height:60vh; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:500; position:sticky; top:0; background:var(--panel); }
+td input { width:70px; padding:3px 5px; } td input[type=checkbox] { width:auto; }
+td select { padding:3px 5px; }
+.form { display:grid; gap:6px; }
+.form label { display:grid; grid-template-columns: 1fr 130px; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+.mitem { padding:7px 9px; border:1px solid var(--line); border-radius:7px; margin-top:6px; cursor:pointer; }
+.mitem.sel { border-color:var(--acc); background:#132036; }
+.keybox { background:#10131a; border:1px solid var(--warn); border-radius:8px; padding:10px; margin:8px 0; word-break:break-all; }
+.lvl2 { color:var(--bad); } .lvl1 { color:var(--warn); }
+.drone-icon { font-size:22px; line-height:22px; text-align:center; filter: drop-shadow(0 0 2px #000); color:#fff; }
+.wp-icon { background:#f2b84b; color:#000; border-radius:50%; width:22px; height:22px; line-height:22px; text-align:center; font-weight:700; font-size:12px; border:2px solid #000; }
+#toast { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:5000; }
+.t { background:#1e232e; border:1px solid var(--line); border-left:4px solid var(--acc); padding:8px 12px; border-radius:6px; max-width:420px; box-shadow:0 4px 20px #0008; }
+.t.bad { border-left-color:var(--bad); color:var(--text); } .t.ok { border-left-color:var(--ok); color:var(--text); } .t.warn { border-left-color:var(--warn); color:var(--text); }

@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "setup (sekali di awal)", "type": "shell", "command": "make setup", "problemMatcher": [] },
+    { "label": "infra: layanan pendukung", "type": "shell", "command": "make infra", "problemMatcher": [] },
+    { "label": "up: semua layanan di Docker", "type": "shell", "command": "make up", "problemMatcher": [] },
+    { "label": "rebuild bridge", "type": "shell", "command": "make rebuild", "problemMatcher": [] },
+    { "label": "logs bridge", "type": "shell", "command": "make logs", "isBackground": true, "problemMatcher": [] },
+    { "label": "simulator remote", "type": "shell", "command": "make sim", "isBackground": true, "problemMatcher": [] },
+    { "label": "field dashboard", "type": "shell", "command": "make dashboard", "isBackground": true, "problemMatcher": [] },
+    { "label": "test", "type": "shell", "command": "make test", "group": "test", "problemMatcher": [] },
+    { "label": "down: hentikan semua", "type": "shell", "command": "make down", "problemMatcher": [] }
+  ]
+}

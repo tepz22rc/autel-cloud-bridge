@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang dependensi
+        run: pip install -r autel-bridge/app/requirements.txt -r requirements-dev.txt
+
+      - name: Unit test
+        run: python -m pytest -q
+
+      - name: Cek sintaks Python
+        run: python -m compileall -q autel-bridge/app autel-bridge-devkit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cek sintaks dashboard
+        run: node --check field-dashboard/web/app.js
+
+      - name: Cek docker-compose & script
+        run: |
+          cp autel-bridge/.env.example autel-bridge/.env
+          touch autel-bridge/mosquitto/passwd
+          docker compose --project-directory autel-bridge -f autel-bridge/docker-compose.yml config -q
+          for f in autel-bridge/setup.sh autel-bridge/dev-setup-mac.sh field-dashboard/setup.sh; do bash -n "$f"; done
+
+      - name: Build image bridge
+        run: docker build -q autel-bridge/app

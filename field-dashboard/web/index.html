@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Dashboard – Autel Bridge</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="app.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginView" class="login">
+  <form id="loginForm" class="card">
+    <h1>Field Dashboard</h1>
+    <p class="muted">Aplikasi uji lapangan drone (klien Autel Bridge)</p>
+    <label class="muted small-t">Alamat bridge</label>
+    <input id="lb" placeholder="http://IP-BRIDGE:8000" required>
+    <input id="lu" placeholder="Username" autocomplete="username" required>
+    <input id="lp" placeholder="Password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Masuk</button>
+    <div id="loginErr" class="bad"></div>
+  </form>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" hidden>
+  <header>
+    <b class="brand">Field Dashboard</b>
+    <nav id="nav">
+      <a data-view="ops" class="on">Operasi</a>
+      <a data-view="missions">Misi</a>
+      <a data-view="media">Media</a>
+      <a data-view="alerts">Peringatan <span id="alertBadge" class="badge" hidden></span></a>
+      <a data-view="audit" data-role="admin">Audit</a>
+      <a data-view="admin" data-role="admin">Pengguna & API</a>
+      <a id="docsLink" href="#" target="_blank">API Docs ↗</a>
+    </nav>
+    <span class="grow"></span>
+    <span id="brokerPill" class="pill">broker…</span>
+    <span id="wsPill" class="pill">live…</span>
+    <span id="bridgeInfo" class="muted small-t"></span>
+    <span id="who" class="muted"></span>
+    <button id="logoutBtn" class="small">Keluar</button>
+  </header>
+
+  <!-- ===== OPERASI ===== -->
+  <section id="view-ops" class="view">
+    <div class="ops">
+      <div class="col">
+        <div class="card">
+          <h2>Perangkat</h2>
+          <div id="devList" class="muted">Belum ada remote online.</div>
+        </div>
+        <div class="card">
+          <h2>Telemetri</h2>
+          <div id="telem" class="kv muted">–</div>
+        </div>
+        <div class="card">
+          <h2>Tugas berjalan</h2>
+          <div id="taskBox" class="muted">–</div>
+        </div>
+        <div class="card">
+          <h2>Peringatan aktif</h2>
+          <div id="activeAlerts" class="muted">Tidak ada.</div>
+        </div>
+      </div>
+
+      <div class="col wide">
+        <div class="card">
+          <h2>Peta & terbang <span id="ctrlInfo" class="muted small-t"></span></h2>
+          <div class="row">
+            <span class="muted">Klik peta untuk</span>
+            <select id="clickMode"><option value="target">Target (takeoff/flyto)</option><option value="route">Tambah titik rute</option><option value="marker">Tambah marker</option></select>
+            <label class="muted small-t"><input type="checkbox" id="showMarkers" checked> marker</label>
+            <label class="muted small-t"><input type="checkbox" id="showDetections" checked> deteksi AI</label>
+          </div>
+          <div id="map" class="map"></div>
+          <div class="row">
+            <span class="muted">Target</span>
+            <input id="tLat" placeholder="lat (klik peta)" class="w130">
+            <input id="tLon" placeholder="lon" class="w130">
+            <span class="muted">Tinggi</span><input id="tH" type="number" value="30" min="2" class="w70"><span class="muted">m</span>
+            <span class="muted">Kec.</span><input id="tS" type="number" value="5" min="1" max="15" class="w70"><span class="muted">m/s</span>
+            <span id="tDist" class="muted"></span>
+          </div>
+          <div class="flybar pilot-only">
+            <button data-act="grab">Ambil kendali</button>
+            <button class="go" data-act="takeoff">Takeoff ke target</button>
+            <button class="go" data-act="flyto">Terbang ke target</button>
+            <span class="grow"></span>
+            <button class="danger big" data-act="stop" title="Spasi / Esc">■ STOP</button>
+            <button class="danger big" data-act="rth">⌂ RTH</button>
+            <button data-act="rthcancel">Batal RTH</button>
+          </div>
+        </div>
+        <div class="card pilot-only">
+          <h2>Rute multi-titik <span id="routeInfo" class="muted small-t">–</span></h2>
+          <div class="tablewrap" style="max-height:220px"><table id="rtTable"><thead><tr><th>#</th><th>Lat</th><th>Lon</th><th>Tinggi m</th><th>Kec.</th><th>Hover s</th><th>Foto</th><th>Rekam</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="row">
+            <span class="muted">Kec.</span><input id="rtSpeed" type="number" value="5" min="1" max="15" class="w70">
+            <span class="muted">Akhir</span><select id="rtFinish"><option value="hover">Hover</option><option value="rth">RTH</option><option value="loop">Ulang</option></select>
+            <span class="muted">Putaran</span><input id="rtLoops" type="number" value="1" min="0" max="100" class="w70" title="0 = terus sampai dihentikan">
+            <label class="muted small-t"><input type="checkbox" id="rtTakeoff"> takeoff dulu</label>
+          </div>
+          <div class="row">
+            <button class="go" id="rtStart">▶ Jalankan rute</button>
+            <button id="rtPause">Jeda</button><button id="rtResume">Lanjut</button><button class="danger" id="rtStop">Hentikan</button>
+            <span class="grow"></span>
+            <button id="rtClear" class="small">Kosongkan</button>
+          </div>
+          <div class="row">
+            <select id="rtSaved" class="grow"><option value="">– rute tersimpan –</option></select>
+            <button id="rtLoad" class="small">Muat</button><button id="rtSave" class="small">Simpan</button><button id="rtDel" class="small">Hapus</button>
+          </div>
+          <p class="muted small-t">Pilih "Tambah titik rute" lalu klik peta. Drone terbang titik demi titik (bisa saat sudah di udara). STOP/RTH menghentikan rute.</p>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>Video</h2>
+          <div class="row pilot-only">
+            <select id="lens"><option value="normal">normal</option><option value="wide">wide</option><option value="zoom" selected>zoom</option><option value="ir">ir</option></select>
+            <select id="quality"><option value="2">720p</option><option value="3" selected>1080p</option></select>
+            <button class="primary" data-act="liveStart">Start</button>
+            <button data-act="liveLens">Lensa</button>
+            <button data-act="liveStop">Stop</button>
+          </div>
+          <iframe id="player" src="about:blank" allow="autoplay; fullscreen"></iframe>
+          <div id="streamLinks" class="muted small-t"></div>
+        </div>
+        <div class="card pilot-only">
+          <h2>Kamera & gimbal</h2>
+          <div class="row">
+            <button data-act="grabPayload">Ambil kendali kamera</button>
+            <input id="payloadIndex" placeholder="payload auto" class="w110">
+          </div>
+          <div class="row">
+            <span class="muted">Zoom</span><input id="zoomF" type="number" value="5" min="2" max="200" class="w70">
+            <button data-act="zoomSet">Set</button>
+            <button data-hold="zoomIn">＋</button><button data-hold="zoomOut">－</button>
+          </div>
+          <div class="row">
+            <span class="muted">Gimbal</span>
+            <button data-hold="gUp">▲</button><button data-hold="gDown">▼</button>
+            <button data-act="gCenter">Tengah</button><button data-act="gDownReset">Bawah</button>
+            <button data-act="lookAt">Lihat target</button>
+          </div>
+          <div class="row">
+            <span class="muted">Kamera</span>
+            <button data-act="photo">Foto</button><button data-act="recStart">Rekam</button><button data-act="recStop">Stop rekam</button>
+          </div>
+          <div class="row">
+            <span class="muted">Mode</span><button data-act="modePhoto">Foto</button><button data-act="modeVideo">Video</button>
+            <span class="muted">Simpan lensa</span>
+            <label class="small-t"><input type="checkbox" class="stLens" value="wide" checked>wide</label>
+            <label class="small-t"><input type="checkbox" class="stLens" value="zoom" checked>zoom</label>
+            <label class="small-t"><input type="checkbox" class="stLens" value="ir">ir</label>
+            <button data-act="storage" class="small">Terapkan</button>
+          </div>
+        </div>
+        <div class="card pilot-only">
+          <h2>AI target recognition <span id="aiInfo" class="muted small-t">mati</span></h2>
+          <div class="row">
+            <select id="aiLens"><option value="visible">Kamera visual</option><option value="ir">Thermal</option></select>
+            <button class="primary" data-act="aiStart">Nyalakan</button><button data-act="aiStop">Matikan</button>
+          </div>
+          <div id="aiList" class="muted small-t">Belum ada deteksi.</div>
+        </div>
+        <div class="card pilot-only">
+          <h2>Joystick (DRC) <span id="drcInfo" class="muted small-t"></span></h2>
+          <div class="row">
+            <button class="primary" data-act="drcEnter">Aktifkan</button>
+            <button data-act="drcExit">Nonaktifkan</button>
+            <button class="danger" data-act="drcStop">Berhenti darurat</button>
+          </div>
+          <div class="row"><span class="muted">Kec. maks</span><input id="drcSpeed" type="range" min="1" max="12" value="4"><b id="drcSpeedV">4</b><span class="muted">m/s</span></div>
+          <div class="pad">
+            <div><button data-stick="h+">↑ naik<br><kbd>R</kbd></button><button data-stick="x+">maju<br><kbd>W</kbd></button><button data-stick="w-">↺<br><kbd>Q</kbd></button></div>
+            <div><button data-stick="y-">kiri<br><kbd>A</kbd></button><button data-stick="x-">mundur<br><kbd>S</kbd></button><button data-stick="y+">kanan<br><kbd>D</kbd></button></div>
+            <div><button data-stick="h-">↓ turun<br><kbd>F</kbd></button><span class="muted small-t" id="stickView">0 · 0 · 0 · 0</span><button data-stick="w+">↻<br><kbd>E</kbd></button></div>
+          </div>
+          <p class="muted small-t">Keyboard aktif saat DRC menyala. Gamepad juga didukung (mode 2). Lepas tombol = drone berhenti.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card pilot-only">
+      <h2>Log pesan <span class="muted small-t">(telemetri tidak dicatat · klik baris untuk detail)</span></h2>
+      <div class="row">
+        <input id="logFilter" placeholder="filter method/topic" class="grow">
+        <button id="logClear" class="small">Bersihkan</button>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+
+  <!-- ===== MISI ===== -->
+  <section id="view-missions" class="view" hidden>
+    <div class="ops">
+      <div class="col">
+        <div class="card">
+          <h2>Daftar misi</h2>
+          <button id="mNew" class="primary pilot-only">+ Misi baru</button>
+          <div id="mList"></div>
+        </div>
+        <div class="card">
+          <h2>Riwayat eksekusi</h2>
+          <div id="runList" class="muted">–</div>
+        </div>
+      </div>
+      <div class="col wide">
+        <div class="card">
+          <h2>Editor <span id="mTitle" class="muted small-t"></span></h2>
+          <div class="row"><input id="mName" placeholder="Nama misi" class="grow"></div>
+          <div id="mmap" class="map"></div>
+          <p class="muted small-t">Klik peta untuk menambah waypoint. Geser penanda untuk memindah. Tinggi relatif titik takeoff.</p>
+          <div class="tablewrap"><table id="wpTable"><thead><tr><th>#</th><th>Lat</th><th>Lon</th><th>Tinggi m</th><th>Kec. m/s</th><th>Hover s</th><th>Gimbal °</th><th>Foto</th><th>Rekam</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="mStats" class="muted small-t"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h2>Pengaturan misi</h2>
+          <div class="form">
+            <label>Kecepatan (m/s)<input id="sSpeed" type="number" min="1" max="15" value="5"></label>
+            <label>Kec. ke titik awal (m/s)<input id="sTrans" type="number" min="1" max="15" value="8"></label>
+            <label>Tinggi aman takeoff (m)<input id="sToH" type="number" min="2" value="20"></label>
+            <label>Tinggi RTH (m)<input id="sRth" type="number" min="20" value="60"></label>
+            <label>Selesai misi<select id="sFinish"><option value="goHome">Pulang (RTH)</option><option value="noAction">Hover</option><option value="autoLand">Mendarat di tempat</option><option value="gotoFirstWaypoint">Ke waypoint pertama</option></select></label>
+            <label>Sinyal remote hilang<select id="sRcLost"><option value="goContinue">Lanjutkan misi</option><option value="executeLostAction">Hentikan misi</option></select></label>
+            <label>Aksi saat dihentikan<select id="sRcAct"><option value="goBack">Pulang</option><option value="landing">Mendarat</option><option value="hover">Hover</option></select></label>
+            <label>Arah hadap<select id="sHeading"><option value="followWayline">Ikuti rute</option><option value="fixed">Tetap</option><option value="manually">Manual</option></select></label>
+          </div>
+          <div class="row pilot-only">
+            <button id="mSave" class="primary">Simpan</button>
+            <button id="mDelete" class="danger">Hapus</button>
+            <button id="mKmz">Unduh .kmz</button>
+          </div>
+        </div>
+        <div class="card pilot-only">
+          <h2>Eksekusi</h2>
+          <div class="row"><span class="muted">Remote</span><select id="mDevice" class="grow"></select></div>
+          <div class="row">
+            <button id="mExec" class="go big">▶ Jalankan misi</button>
+          </div>
+          <div class="row">
+            <button id="mPause">Jeda</button><button id="mResume">Lanjut</button><button id="mCancel" class="danger">Batalkan</button>
+          </div>
+          <p class="muted small-t">Drone harus di darat dengan motor mati. Pilot di lokasi tetap siap mengambil alih.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MEDIA ===== -->
+  <section id="view-media" class="view" hidden>
+    <div class="card">
+      <h2>Media dari drone <button id="mediaRefresh" class="small">Muat ulang</button></h2>
+      <div class="tablewrap"><table id="mediaTable"><thead><tr><th>Waktu</th><th>Nama</th><th>Remote</th><th>Misi</th><th>Posisi</th><th>Tinggi rel.</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="muted small-t">Foto/video yang diambil selama misi waypoint di-upload otomatis oleh remote ke storage server.</p>
+    </div>
+  </section>
+
+  <!-- ===== PERINGATAN ===== -->
+  <section id="view-alerts" class="view" hidden>
+    <div class="card">
+      <h2>Peringatan HMS <label class="muted small-t"><input type="checkbox" id="alertActive"> hanya yang aktif</label> <button id="alertRefresh" class="small">Muat ulang</button></h2>
+      <div class="tablewrap"><table id="alertTable"><thead><tr><th>Waktu</th><th>Level</th><th>Pesan</th><th>Kode</th><th>Perangkat</th><th>Remote</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== AUDIT ===== -->
+  <section id="view-audit" class="view" hidden>
+    <div class="card">
+      <h2>Audit log</h2>
+      <div class="row">
+        <input id="auActor" placeholder="pelaku"><input id="auAction" placeholder="aksi"><input id="auTarget" placeholder="target">
+        <button id="auSearch" class="primary">Cari</button>
+      </div>
+      <div class="tablewrap"><table id="auditTable"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Target</th><th>Hasil</th><th>Detail</th><th>IP</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== ADMIN ===== -->
+  <section id="view-admin" class="view" hidden>
+    <div class="ops two">
+      <div class="card">
+        <h2>Pengguna</h2>
+        <form id="userForm" class="row">
+          <input id="nuName" placeholder="username" required>
+          <input id="nuFull" placeholder="nama lengkap">
+          <input id="nuPass" placeholder="password (min 8)" type="password" required>
+          <select id="nuRole"><option value="viewer">viewer</option><option value="pilot">pilot</option><option value="admin">admin</option></select>
+          <button class="primary">Tambah</button>
+        </form>
+        <div class="tablewrap"><table id="userTable"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Aktif</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p class="muted small-t"><b>admin</b>: semua, termasuk pengguna & audit · <b>pilot</b>: menerbangkan, kamera, misi · <b>viewer</b>: hanya melihat.</p>
+      </div>
+      <div class="card">
+        <h2>API key (integrasi command center)</h2>
+        <form id="keyForm" class="row">
+          <input id="nkName" placeholder="nama sistem, mis. CC-Kodam" required>
+          <select id="nkRole"><option value="viewer">viewer (monitor)</option><option value="pilot">pilot (memerintah)</option><option value="admin">admin</option></select>
+          <button class="primary">Buat key</button>
+        </form>
+        <div id="newKey" class="keybox" hidden></div>
+        <div class="tablewrap"><table id="keyTable"><thead><tr><th>Nama</th><th>Prefix</th><th>Peran</th><th>Terakhir dipakai</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p class="muted small-t">Pakai header <code>X-API-Key</code>. Dokumentasi lengkap di <a id="docsLink2" href="#" target="_blank">API docs bridge</a>.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

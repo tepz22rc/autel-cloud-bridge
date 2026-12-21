@@ -1,0 +1,72 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"              # MQTT: remote (Cloud Service) + jalur DRC
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    restart: unless-stopped
+    environment:
+      - MTX_WEBRTCADDITIONALHOSTS=${PUBLIC_HOST}
+    ports:
+      - "1935:1935"              # RTMP masuk dari remote
+      - "8888:8888"              # HLS
+      - "8889:8889"              # WebRTC (player + WHEP)
+      - "8189:8189/udp"          # WebRTC media
+      - "8554:8554"              # RTSP (VMS / video wall / VLC)
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-03-25T00-00-00Z   # fork komunitas (MinIO resmi berhenti publish image)
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"              # S3: upload media dari remote + unduhan dari dashboard
+      - "127.0.0.1:9001:9001"    # konsol MinIO (hanya dari server / SSH tunnel)
+    volumes:
+      - ./data/minio:/data
+
+  minio-init:
+    image: pgsty/mc:latest
+    depends_on: [minio]
+    restart: "no"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+      - S3_UPLOAD_KEY=${S3_UPLOAD_KEY}
+      - S3_UPLOAD_SECRET=${S3_UPLOAD_SECRET}
+    volumes:
+      - ./minio/upload-policy.json:/policy.json:ro
+    entrypoint: >
+      /bin/sh -c "
+      for i in $$(seq 1 30); do mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD && break; sleep 2; done;
+      mc mb -p local/media;
+      mc admin policy create local media-upload /policy.json || true;
+      mc admin user add local $$S3_UPLOAD_KEY $$S3_UPLOAD_SECRET;
+      mc admin policy attach local media-upload --user $$S3_UPLOAD_KEY || true;
+      echo minio-init selesai"
+
+  bridge:
+    build: ./app
+    restart: unless-stopped
+    depends_on: [mosquitto, minio]
+    env_file: .env
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_USER=server
+      - MQTT_PASS=${MQTT_SERVER_PASS}
+      - S3_INTERNAL_ENDPOINT=minio:9000
+      - S3_ADMIN_KEY=${MINIO_ROOT_USER}
+      - S3_ADMIN_SECRET=${MINIO_ROOT_PASSWORD}
+      - DATA_DIR=/data
+    ports:
+      - "8000:8000"              # API v1 + WebSocket + /api/docs + file misi untuk remote
+    volumes:
+      - ./data/app:/data

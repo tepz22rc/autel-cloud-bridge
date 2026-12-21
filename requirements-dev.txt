@@ -1,0 +1,5 @@
+# Alat development (tidak dipasang di server)
+pytest>=8.0
+httpx>=0.27
+requests>=2.31
+websocket-client>=1.7
